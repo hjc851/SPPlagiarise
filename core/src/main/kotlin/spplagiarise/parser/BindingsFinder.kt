@@ -47,6 +47,22 @@ class BindingVisitor : ASTVisitor() {
         return super.visit(node)
     }
 
+    override fun visit(node: RecordDeclaration): Boolean {
+        val binding = node.resolveBinding()
+        bindingStore[binding.key] = binding
+        // Not its components, nor what has to be named as they are
+        node.bodyDeclarations().forEach { it as BodyDeclaration; it.accept(this) }
+        return false
+    }
+
+    /** Whether a method is a constructor or accessor of a record, which have to be named as its components. */
+    private fun isOfRecordComponents(node: MethodDeclaration): Boolean {
+        val record = node.parent as? RecordDeclaration ?: return false
+        val components = record.recordComponents().map { (it as SingleVariableDeclaration).name.identifier }
+        if (node.isConstructor) return node.parameters().size == components.size
+        return node.parameters().isEmpty() && node.name.identifier in components
+    }
+
     override fun visit(node: EnumConstantDeclaration): Boolean {
         val binding = node.resolveVariable()
         bindingStore[binding.key] = binding
@@ -56,6 +72,11 @@ class BindingVisitor : ASTVisitor() {
     override fun visit(node: MethodDeclaration): Boolean {
         if (node.name.identifier == "main")
             return super.visit(node)
+
+        if (isOfRecordComponents(node)) {
+            node.body?.accept(this)
+            return false
+        }
 
         val binding = node.resolveBinding()
         bindingStore[binding.key] = binding

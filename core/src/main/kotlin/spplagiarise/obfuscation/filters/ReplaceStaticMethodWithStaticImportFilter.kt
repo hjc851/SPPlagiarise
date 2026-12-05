@@ -41,9 +41,9 @@ class ReplaceStaticMethodWithStaticImportFilter: DSTObfuscatorFilter {
     override fun visitDSTMethodCall(node: DSTMethodCall) {
         val binding = node.binding
 
-        // Only of a type, as an expression would no longer be evaluated
+        // Only of a type, as an expression would no longer be evaluated, and not with type arguments, which need one
         val scope = node.expression
-        if (scope is DSTName && scope.binding is ITypeBinding && Modifier.isStatic(binding.modifiers)) {
+        if (scope is DSTName && scope.binding is ITypeBinding && Modifier.isStatic(binding.modifiers) && node.typeArguments.isEmpty()) {
             if (validateUseOfName(binding, node) && canImportStaticMethod(binding) && !Rewriting.importClashes(compilationUnit, binding.declaringClass, binding.name, true)) {
                 if (!config.extreme && !random.randomBoolean()) return
 

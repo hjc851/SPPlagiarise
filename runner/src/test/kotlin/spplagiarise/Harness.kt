@@ -39,9 +39,12 @@ object Harness {
         return Run(root, failed)
     }
 
-    /** Applies the given filters wherever they can be. */
-    fun only(sources: Map<String, String>, vararg filters: String, seed: Int = 1, copies: Int = 1) =
-        generate(project(sources), mapOf("filters" to filters.toList(), "extreme" to true, "randomWeight" to 100, "seed" to seed, "copies" to copies))
+    /**
+     * Applies the given filters wherever they can be. Without [verify], a copy that does not compile is kept
+     * rather than made again, so that it is noticed.
+     */
+    fun only(sources: Map<String, String>, vararg filters: String, seed: Int = 1, copies: Int = 1, verify: Boolean = false) =
+        generate(project(sources), mapOf("filters" to filters.toList(), "extreme" to true, "randomWeight" to 100, "seed" to seed, "copies" to copies, "verify" to verify))
 
     /** What the program does, for each of a few inputs, or null if it does not compile. */
     fun behaviour(directory: Path, main: String, inputs: List<Pair<List<String>, String>> = listOf(emptyList<String>() to "")): List<String>? {

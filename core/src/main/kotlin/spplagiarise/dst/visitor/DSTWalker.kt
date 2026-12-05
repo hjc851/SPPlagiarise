@@ -65,6 +65,16 @@ class DSTNodeWalker(val visitor: DSTNodeVisitor) : DSTNodeVisitor {
         node.bodyDeclarations.accept(this)
     }
 
+    override fun visitDSTRecordTypeDeclaration(node: DSTRecordTypeDeclaration) {
+        visitor.visitDSTRecordTypeDeclaration(node)
+
+        node.name.accept(this)
+        node.genericTypes.accept(this)
+        node.components.accept(this)
+        node.implements.accept(this)
+        node.bodyDeclarations.accept(this)
+    }
+
     override fun visitDSTEnumTypeDeclaration(node: DSTEnumTypeDeclaration) {
         visitor.visitDSTEnumTypeDeclaration(node)
 
@@ -561,6 +571,19 @@ class DSTNodeWalker(val visitor: DSTNodeVisitor) : DSTNodeVisitor {
 
         node.expression.accept(this)
         node.statements.accept(this)
+    }
+
+    override fun visitDSTSwitchExpression(node: DSTSwitchExpression) {
+        visitor.visitDSTSwitchExpression(node)
+
+        node.expression.accept(this)
+        node.statements.accept(this)
+    }
+
+    override fun visitDSTYieldStatement(node: DSTYieldStatement) {
+        visitor.visitDSTYieldStatement(node)
+
+        node.expression.accept(this)
     }
 
     override fun visitDSTSwitchCase(node: DSTSwitchCase) {

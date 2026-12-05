@@ -24,6 +24,7 @@ interface DSTNodeVisitor {
     fun visitDSTSuperFieldAccessExpression(node: DSTSuperFieldAccessExpression) {}
     fun visitDSTThisExpression(node: DSTThisExpression) {}
     fun visitDSTInstanceOfExpression(node: DSTInstanceOfExpression) {}
+    fun visitDSTSwitchExpression(node: DSTSwitchExpression) {}
     fun visitDSTLambdaExpression(node: DSTLambdaExpression) {}
     fun visitDSTCreationRefExpression(node: DSTCreationRefExpression) {}
     fun visitDSTTypeMethodRefExpression(node: DSTTypeMethodRefExpression) {}
@@ -55,6 +56,7 @@ interface DSTNodeVisitor {
     fun visitDSTFieldDeclaration(node: DSTFieldDeclaration) {}
     fun visitDSTClassOrInterfaceTypeDeclaration(node: DSTClassOrInterfaceTypeDeclaration) {}
     fun visitDSTEnumTypeDeclaration(node: DSTEnumTypeDeclaration) {}
+    fun visitDSTRecordTypeDeclaration(node: DSTRecordTypeDeclaration) {}
     fun visitDSTAnnotationTypeDeclaration(node: DSTAnnotationTypeDeclaration) {}
     fun visitDSTEnumConstant(node: DSTEnumConstant) {}
     fun visitDSTAnnotationMember(node: DSTAnnotationMember) {}
@@ -86,6 +88,7 @@ interface DSTNodeVisitor {
     fun visitDSTIfStatement(node: DSTIfStatement) {}
     fun visitDSTSwitchStatement(node: DSTSwitchStatement) {}
     fun visitDSTSwitchCase(node: DSTSwitchCase) {}
+    fun visitDSTYieldStatement(node: DSTYieldStatement) {}
     fun visitDSTTryStatement(node: DSTTryStatement) {}
     fun visitDSTEmptyStatement(node: DSTEmptyStatement) {}
     fun visitDSTTypeDeclarationStatement(node: DSTTypeDeclarationStatement) {}
@@ -120,6 +123,7 @@ fun DSTNode.accept(visitor: DSTNodeVisitor) {
         is DSTSuperFieldAccessExpression -> visitor.visitDSTSuperFieldAccessExpression(this)
         is DSTThisExpression -> visitor.visitDSTThisExpression(this)
         is DSTInstanceOfExpression -> visitor.visitDSTInstanceOfExpression(this)
+        is DSTSwitchExpression -> visitor.visitDSTSwitchExpression(this)
         is DSTLambdaExpression -> visitor.visitDSTLambdaExpression(this)
         is DSTCreationRefExpression -> visitor.visitDSTCreationRefExpression(this)
         is DSTTypeMethodRefExpression -> visitor.visitDSTTypeMethodRefExpression(this)
@@ -151,6 +155,7 @@ fun DSTNode.accept(visitor: DSTNodeVisitor) {
         is DSTFieldDeclaration -> visitor.visitDSTFieldDeclaration(this)
         is DSTClassOrInterfaceTypeDeclaration -> visitor.visitDSTClassOrInterfaceTypeDeclaration(this)
         is DSTEnumTypeDeclaration -> visitor.visitDSTEnumTypeDeclaration(this)
+        is DSTRecordTypeDeclaration -> visitor.visitDSTRecordTypeDeclaration(this)
         is DSTAnnotationTypeDeclaration -> visitor.visitDSTAnnotationTypeDeclaration(this)
         is DSTEnumConstant -> visitor.visitDSTEnumConstant(this)
         is DSTAnnotationMember -> visitor.visitDSTAnnotationMember(this)
@@ -182,6 +187,7 @@ fun DSTNode.accept(visitor: DSTNodeVisitor) {
         is DSTIfStatement -> visitor.visitDSTIfStatement(this)
         is DSTSwitchStatement -> visitor.visitDSTSwitchStatement(this)
         is DSTSwitchCase -> visitor.visitDSTSwitchCase(this)
+        is DSTYieldStatement -> visitor.visitDSTYieldStatement(this)
         is DSTTryStatement -> visitor.visitDSTTryStatement(this)
         is DSTEmptyStatement -> visitor.visitDSTEmptyStatement(this)
         is DSTTypeDeclarationStatement -> visitor.visitDSTTypeDeclarationStatement(this)

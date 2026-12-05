@@ -145,6 +145,28 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
         println()
     }
 
+    override fun visitDSTRecordTypeDeclaration(node: DSTRecordTypeDeclaration) {
+        print(node.accessModifier.text())
+        if (node.isStatic)
+            print("static ")
+        print("record ")
+        print(node.name.evaluate())
+        if (node.genericTypes.isNotEmpty())
+            print(node.genericTypes.joinToString(", ", "<", ">") { it.evaluate() })
+        print("(")
+        node.components.forEachIndexed { index, component ->
+            if (index > 0) print(", ")
+            component.accept(this)
+        }
+        print(") ")
+        if (node.implements.isNotEmpty())
+            print("implements " + node.implements.joinToString(", ") { it.evaluate() } + " ")
+        println("{")
+        node.bodyDeclarations.forEach { it.accept(this) }
+        println("}")
+        println()
+    }
+
     override fun visitDSTEnumTypeDeclaration(node: DSTEnumTypeDeclaration) {
         print(node.accessModifier.text())
         print("enum ")
@@ -279,14 +301,16 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
         print(node.name.evaluate())
 //        node.name.accept(this)
 
-        print("(")
-        node.parameters.forEachIndexed { index, dstParameter ->
-            dstParameter.accept(this)
+        if (!node.isCompact) {
+            print("(")
+            node.parameters.forEachIndexed { index, dstParameter ->
+                dstParameter.accept(this)
 
-            if (index < node.parameters.size - 1)
-                print(", ")
+                if (index < node.parameters.size - 1)
+                    print(", ")
+            }
+            print(")")
         }
-        print(")")
 
         if (node.throws.isNotEmpty()) {
             print("throws ")
@@ -1000,6 +1024,20 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
         println(") {")
         node.statements.forEach { it.accept(this) }
         println("}")
+    }
+
+    override fun visitDSTSwitchExpression(node: DSTSwitchExpression) {
+        print("switch (")
+        node.expression.accept(this)
+        println(") {")
+        node.statements.forEach { it.accept(this) }
+        print("}")
+    }
+
+    override fun visitDSTYieldStatement(node: DSTYieldStatement) {
+        if (!node.isImplicit) print("yield ")
+        node.expression.accept(this)
+        println(";")
     }
 
     override fun visitDSTSwitchCase(node: DSTSwitchCase) {

@@ -45,6 +45,9 @@ test {
     maxHeapSize = '4g'
     workingDir = file('build/test-work')
     doFirst { workingDir.mkdirs() }
+    // -Pcases=name,name runs only those cases; -Pdebug prints why copies could not be made
+    if (project.hasProperty('cases')) systemProperty 'spplagiarise.cases', project.property('cases')
+    if (project.hasProperty('debug')) systemProperty 'spplagiarise.debug', 'true'
 }
 
 task copyDependencies(type: Copy) {

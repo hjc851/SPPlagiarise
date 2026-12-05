@@ -28,6 +28,7 @@ interface DSTExpressionOrNameEvaluator<T, U> {
     abstract fun evaluateDSTSuperFieldAccessExpression(node: DSTSuperFieldAccessExpression, context: U): T
     abstract fun evaluateDSTThisExpression(node: DSTThisExpression, context: U): T
     abstract fun evaluateDSTInstanceOfExpression(node: DSTInstanceOfExpression, context: U): T
+    abstract fun evaluateDSTSwitchExpression(node: DSTSwitchExpression, context: U): T
     abstract fun evaluateDSTLambdaExpression(node: DSTLambdaExpression, context: U): T
     abstract fun evaluateDSTCreationRefExpression(node: DSTCreationRefExpression, context: U): T
     abstract fun evaluateDSTTypeMethodRefExpression(node: DSTTypeMethodRefExpression, context: U): T
@@ -69,6 +70,7 @@ fun <T, U> DSTExpressionOrName.evaluate(evaluator: DSTExpressionOrNameEvaluator<
         is DSTSuperFieldAccessExpression -> evaluator.evaluateDSTSuperFieldAccessExpression(this, context)
         is DSTThisExpression -> evaluator.evaluateDSTThisExpression(this, context)
         is DSTInstanceOfExpression -> evaluator.evaluateDSTInstanceOfExpression(this, context)
+        is DSTSwitchExpression -> evaluator.evaluateDSTSwitchExpression(this, context)
         is DSTLambdaExpression -> evaluator.evaluateDSTLambdaExpression(this, context)
         is DSTCreationRefExpression -> evaluator.evaluateDSTCreationRefExpression(this, context)
         is DSTTypeMethodRefExpression -> evaluator.evaluateDSTTypeMethodRefExpression(this, context)

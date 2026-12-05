@@ -40,6 +40,9 @@ abstract class ASTEvaluator<T> {
     abstract fun evaluateDoStatement(node: DoStatement): T
     abstract fun evaluateAssertStatement(node: AssertStatement): T
     abstract fun evaluateSwitchStatement(node: SwitchStatement): T
+    abstract fun evaluateSwitchExpression(node: SwitchExpression): T
+    abstract fun evaluateYieldStatement(node: YieldStatement): T
+    abstract fun evaluateRecordDeclaration(node: RecordDeclaration): T
     abstract fun evaluateThrowStatement(node: ThrowStatement): T
     abstract fun evaluateIfStatement(node: IfStatement): T
     abstract fun evaluateTypeDeclarationStatement(node: TypeDeclarationStatement): T
@@ -145,6 +148,9 @@ fun <T> ASTNode.evaluate(evaluator: ASTEvaluator<T>): T {
         is DoStatement -> evaluator.evaluateDoStatement(this)
         is AssertStatement -> evaluator.evaluateAssertStatement(this)
         is SwitchStatement -> evaluator.evaluateSwitchStatement(this)
+        is SwitchExpression -> evaluator.evaluateSwitchExpression(this)
+        is YieldStatement -> evaluator.evaluateYieldStatement(this)
+        is RecordDeclaration -> evaluator.evaluateRecordDeclaration(this)
         is ThrowStatement -> evaluator.evaluateThrowStatement(this)
         is IfStatement -> evaluator.evaluateIfStatement(this)
         is TypeDeclarationStatement -> evaluator.evaluateTypeDeclarationStatement(this)

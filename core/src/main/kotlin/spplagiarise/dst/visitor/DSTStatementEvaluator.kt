@@ -24,6 +24,7 @@ interface DSTStatementEvaluator<T, U> {
     abstract fun evaluateDSTIfStatement(node: DSTIfStatement, context: U): T
     abstract fun evaluateDSTSwitchStatement(node: DSTSwitchStatement, context: U): T
     abstract fun evaluateDSTSwitchCase(node: DSTSwitchCase, context: U): T
+    abstract fun evaluateDSTYieldStatement(node: DSTYieldStatement, context: U): T
     abstract fun evaluateDSTTryStatement(node: DSTTryStatement, context: U): T
     abstract fun evaluateDSTEmptyStatement(node: DSTEmptyStatement, context: U): T
     abstract fun evaluateDSTTypeDeclarationStatement(node: DSTTypeDeclarationStatement, context: U): T
@@ -55,6 +56,7 @@ fun <T, U> DSTStatement.evaluate(evaluator: DSTStatementEvaluator<T, U>, context
         is DSTIfStatement -> evaluator.evaluateDSTIfStatement(this, context)
         is DSTSwitchStatement -> evaluator.evaluateDSTSwitchStatement(this, context)
         is DSTSwitchCase -> evaluator.evaluateDSTSwitchCase(this, context)
+        is DSTYieldStatement -> evaluator.evaluateDSTYieldStatement(this, context)
         is DSTTryStatement -> evaluator.evaluateDSTTryStatement(this, context)
         is DSTEmptyStatement -> evaluator.evaluateDSTEmptyStatement(this, context)
         is DSTTypeDeclarationStatement -> evaluator.evaluateDSTTypeDeclarationStatement(this, context)

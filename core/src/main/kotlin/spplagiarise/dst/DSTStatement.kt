@@ -222,6 +222,16 @@ class DSTSwitchStatement(
     }
 }
 
+/** `yield e;`, or just `e;` after `case a ->` in a switch expression, where it is implicit. */
+class DSTYieldStatement(
+        var expression: DSTExpressionOrName,
+        var isImplicit: Boolean
+) : DSTStatement() {
+    init {
+        expression.parent = this
+    }
+}
+
 /** `case a, b:`, or `default:`, or either with an arrow, `case a ->`, when what follows it is the only statement. */
 class DSTSwitchCase(
         var expressions: List<DSTExpressionOrName>,

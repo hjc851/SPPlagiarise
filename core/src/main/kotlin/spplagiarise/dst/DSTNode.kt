@@ -87,6 +87,26 @@ class DSTClassOrInterfaceTypeDeclaration(
     }
 }
 
+/** The names of its components are left, as its accessors and canonical constructor have to have the same. */
+class DSTRecordTypeDeclaration(
+        override var accessModifier: AccessModifier,
+        var isStatic: Boolean,
+        override var name: DSTDeferredSimpleName,
+        var genericTypes: List<DSTType>,
+        var components: List<DSTParameter>,
+        var implements: List<DSTType>,
+        override var bodyDeclarations: List<DSTBodyDeclaration>,
+        override var binding: ITypeBinding
+) : DSTTypeDeclaration() {
+    init {
+        name.parent = this
+        genericTypes.assignParent()
+        components.assignParent()
+        implements.assignParent()
+        bodyDeclarations.assignParent()
+    }
+}
+
 class DSTEnumTypeDeclaration(
         override var accessModifier: AccessModifier,
         override var name: DSTDeferredSimpleName,
@@ -167,7 +187,9 @@ class DSTConstructorDeclaration(
         var name: DSTDeferredSimpleName,
         var parameters: List<DSTParameter>,
         var throws: List<DSTType>,
-        var body: DSTBlockStatement?
+        var body: DSTBlockStatement?,
+        /** That of a record without parameters, `R { ... }`, which are those of the record. */
+        var isCompact: Boolean = false
 ) : DSTBodyDeclaration() {
     init {
         typeParameters.assignParent()

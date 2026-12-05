@@ -116,6 +116,14 @@ object ExpressionBindingResolver : DSTExpressionOrNameEvaluator<List<DSTSimpleNa
         return node.expression.evaluate(this) + node.statements.flatMap { it.evaluate(this) }
     }
 
+    override fun evaluateDSTSwitchExpression(node: DSTSwitchExpression, context: Unit): List<DSTSimpleName> {
+        return node.expression.evaluate(this) + node.statements.flatMap { it.evaluate(this) }
+    }
+
+    override fun evaluateDSTYieldStatement(node: DSTYieldStatement, context: Unit): List<DSTSimpleName> {
+        return node.expression.evaluate(this)
+    }
+
     override fun evaluateDSTSwitchCase(node: DSTSwitchCase, context: Unit): List<DSTSimpleName> {
         return emptyList()
     }

@@ -219,6 +219,17 @@ class DSTThisExpression(
     }
 }
 
+class DSTSwitchExpression(
+        override var typeBinding: ITypeBinding,
+        var expression: DSTExpressionOrName,
+        var statements: List<DSTStatement>
+) : DSTExpression() {
+    init {
+        expression.parent = this
+        statements.assignParent()
+    }
+}
+
 class DSTInstanceOfExpression(
         override var typeBinding: ITypeBinding,
         var expression: DSTExpressionOrName,

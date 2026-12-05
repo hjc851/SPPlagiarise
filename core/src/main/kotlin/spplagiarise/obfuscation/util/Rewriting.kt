@@ -36,7 +36,7 @@ object Rewriting {
     fun isLoopOrSwitch(node: DSTNode) = node is DSTForStatement || node is DSTForEachStatement || node is DSTWhileStatement ||
         node is DSTDoWhileStatement || node is DSTSwitchStatement
 
-    /** Whether a jump within [root] would leave it, other than by returning or throwing. */
+    /** Whether a jump within [root] would leave it, other than by returning or throwing: a break, continue or yield. */
     fun hasJumpOut(root: DSTNode, includeContinue: Boolean = true, includeBreak: Boolean = true): Boolean {
         var found = false
         fun inside(node: DSTNode): Boolean {
@@ -50,6 +50,11 @@ object Rewriting {
         root.walk(object : DSTNodeVisitor {
             override fun visitDSTBreakStatement(node: DSTBreakStatement) { if (includeBreak && (node.label != null || !inside(node))) found = true }
             override fun visitDSTContinueStatement(node: DSTContinueStatement) { if (includeContinue && (node.label != null || !inside(node))) found = true }
+            override fun visitDSTYieldStatement(node: DSTYieldStatement) {
+                var current = node.parent
+                while (current != null && current !== root && current !is DSTSwitchExpression) current = current.parent
+                if (current !is DSTSwitchExpression) found = true
+            }
         })
         return found
     }

@@ -31,9 +31,32 @@ class FilterTest {
         }
     }
 
-    @TestFactory
-    fun filters(): List<DynamicTest> = filterCases.map { dynamicTest("${it.filter}: ${it.name}") { check(it) } }
+    private val only = System.getProperty("spplagiarise.cases")?.split(",")?.toSet()
+    private fun List<Case>.chosen() = if (only == null) this else filter { it.name in only }
 
     @TestFactory
-    fun `round trips`(): List<DynamicTest> = roundTripCases.map { dynamicTest(it.name) { check(it) } }
+    fun filters(): List<DynamicTest> = filterCases.chosen().map { dynamicTest("${it.filter}: ${it.name}") { check(it) } }
+
+    /** Every obfuscation at once, wherever it can be applied, on each of the programs that are round tripped. */
+    @TestFactory
+    fun `all filters`(): List<DynamicTest> = roundTripCases.chosen().map { case ->
+        dynamicTest(case.name) {
+            val sources = mapOf("p/Main.java" to case.source)
+            val inputs = listOf(emptyList<String>() to "", listOf("1", "2") to "a 2 b 3 c\n")
+            val expected = Harness.behaviour(Harness.project(sources).resolve("src"), "p.Main", inputs)
+            assertNotNull(expected, "the original does not compile")
+            for (seed in 1..2) {
+                val run = Harness.only(sources, *ALL_FILTERS, seed = seed, copies = 2)
+                assertEquals(0, run.failed, "copies that could not be made")
+                for (i in 0 until 2) assertEquals(expected, Harness.behaviour(run.copy(i), "p.Main", inputs), "seed $seed copy $i")
+            }
+        }
+    }
+
+    @TestFactory
+    fun `round trips`(): List<DynamicTest> = roundTripCases.chosen().map { dynamicTest(it.name) { check(it) } }
+
+    private companion object {
+        val ALL_FILTERS = filterCases.map { it.filter }.distinct().toTypedArray()
+    }
 }

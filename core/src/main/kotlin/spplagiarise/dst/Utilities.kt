@@ -130,3 +130,7 @@ object MethodModifierFactory {
         )
     }
 }
+
+/** Whether the type is `var`, which a declaration without an initialiser cannot have. */
+val DSTType.isVar: Boolean
+    get() = this is DSTSimpleType && (name as? DSTKnownSimpleName)?.name == "var"

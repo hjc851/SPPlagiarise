@@ -27,6 +27,8 @@ class StandardiseVariableDeclarationsAtMethodStartFilter :
 
     override fun visitDSTBlockStatement(node: DSTBlockStatement) {
         if (!config.extreme && !random.randomBoolean()) return
+        // A local type would be used before it is declared
+        if (node.statements.any { it is DSTTypeDeclarationStatement }) return
         val statementsCopy = node.statements.toMutableList()
         val decls = mutableListOf<DSTLocalVariableDeclarationGroup>()
 
@@ -35,7 +37,7 @@ class StandardiseVariableDeclarationsAtMethodStartFilter :
         val inner = declaredWithin(node)
         val indicies = mutableListOf<Int>()
         node.statements.forEachIndexed { index, dstStatement ->
-            if (dstStatement is DSTLocalVariableDeclarationGroup && !dstStatement.type.binding.isArray && !dstStatement.isFinal &&
+            if (dstStatement is DSTLocalVariableDeclarationGroup && !dstStatement.type.binding.isArray && !dstStatement.isFinal && !dstStatement.type.isVar &&
                 dstStatement.variables.none { it.name.binding.name in inner })
                 indicies.add(index)
         }
@@ -99,6 +101,7 @@ class StandardiseVariableDeclarationsAtMethodStartFilter :
                 override fun visitDSTLocalVariableDeclaration(node: DSTLocalVariableDeclaration) { names.add(node.name.binding.name) }
                 override fun visitDSTSingleVariableDeclaration(node: DSTSingleVariableDeclaration) { names.add(node.name.binding.name) }
                 override fun visitDSTParameter(node: DSTParameter) { names.add(node.name.binding.name) }
+                override fun visitDSTInstanceOfExpression(node: DSTInstanceOfExpression) { node.pattern?.let { names.add(it.binding.name) } }
             })
         }
         return names

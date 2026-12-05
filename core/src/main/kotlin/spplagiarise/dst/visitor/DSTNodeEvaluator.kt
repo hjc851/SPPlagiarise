@@ -24,6 +24,7 @@ interface DSTNodeEvaluator<T, U> {
     abstract fun evaluateDSTSuperFieldAcessExpression(node: DSTSuperFieldAccessExpression, context: U): T
     abstract fun evaluateDSTThisExpression(node: DSTThisExpression, context: U): T
     abstract fun evaluateDSTInstanceOfExpression(node: DSTInstanceOfExpression, context: U): T
+    abstract fun evaluateDSTSwitchExpression(node: DSTSwitchExpression, context: U): T
     abstract fun evaluateDSTLambdaExpression(node: DSTLambdaExpression, context: U): T
     abstract fun evaluateDSTCreationRefExpression(node: DSTCreationRefExpression, context: U): T
     abstract fun evaluateDSTTypeMethodRefExpression(node: DSTTypeMethodRefExpression, context: U): T
@@ -55,6 +56,7 @@ interface DSTNodeEvaluator<T, U> {
     abstract fun evaluateDSTFieldDeclaration(node: DSTFieldDeclaration, context: U): T
     abstract fun evaluateDSTClassOrInterfaceTypeDeclaration(node: DSTClassOrInterfaceTypeDeclaration, context: U): T
     abstract fun evaluateDSTEnumTypeDeclaration(node: DSTEnumTypeDeclaration, context: U): T
+    abstract fun evaluateDSTRecordTypeDeclaration(node: DSTRecordTypeDeclaration, context: U): T
     abstract fun evaluateDSTAnnotationTypeDeclaration(node: DSTAnnotationTypeDeclaration, context: U): T
     abstract fun evaluateDSTEnumConstant(node: DSTEnumConstant, context: U): T
     abstract fun evaluateDSTAnnotationMember(node: DSTAnnotationMember, context: U): T
@@ -86,6 +88,7 @@ interface DSTNodeEvaluator<T, U> {
     abstract fun evaluateDSTIfStatement(node: DSTIfStatement, context: U): T
     abstract fun evaluateDSTSwitchStatement(node: DSTSwitchStatement, context: U): T
     abstract fun evaluateDSTSwitchCase(node: DSTSwitchCase, context: U): T
+    abstract fun evaluateDSTYieldStatement(node: DSTYieldStatement, context: U): T
     abstract fun evaluateDSTTryStatement(node: DSTTryStatement, context: U): T
     abstract fun evaluateDSTEmptyStatement(node: DSTEmptyStatement, context: U): T
     abstract fun evaluateDSTTypeDeclarationStatement(node: DSTTypeDeclarationStatement, context: U): T
@@ -120,6 +123,7 @@ fun <T, U> DSTNode.evaluate(evaluator: DSTNodeEvaluator<T, U>, context: U): T {
         is DSTSuperFieldAccessExpression -> evaluator.evaluateDSTSuperFieldAcessExpression(this, context)
         is DSTThisExpression -> evaluator.evaluateDSTThisExpression(this, context)
         is DSTInstanceOfExpression -> evaluator.evaluateDSTInstanceOfExpression(this, context)
+        is DSTSwitchExpression -> evaluator.evaluateDSTSwitchExpression(this, context)
         is DSTLambdaExpression -> evaluator.evaluateDSTLambdaExpression(this, context)
         is DSTCreationRefExpression -> evaluator.evaluateDSTCreationRefExpression(this, context)
         is DSTTypeMethodRefExpression -> evaluator.evaluateDSTTypeMethodRefExpression(this, context)
@@ -151,6 +155,7 @@ fun <T, U> DSTNode.evaluate(evaluator: DSTNodeEvaluator<T, U>, context: U): T {
         is DSTFieldDeclaration -> evaluator.evaluateDSTFieldDeclaration(this, context)
         is DSTClassOrInterfaceTypeDeclaration -> evaluator.evaluateDSTClassOrInterfaceTypeDeclaration(this, context)
         is DSTEnumTypeDeclaration -> evaluator.evaluateDSTEnumTypeDeclaration(this, context)
+        is DSTRecordTypeDeclaration -> evaluator.evaluateDSTRecordTypeDeclaration(this, context)
         is DSTAnnotationTypeDeclaration -> evaluator.evaluateDSTAnnotationTypeDeclaration(this, context)
         is DSTEnumConstant -> evaluator.evaluateDSTEnumConstant(this, context)
         is DSTAnnotationMember -> evaluator.evaluateDSTAnnotationMember(this, context)
@@ -182,6 +187,7 @@ fun <T, U> DSTNode.evaluate(evaluator: DSTNodeEvaluator<T, U>, context: U): T {
         is DSTIfStatement -> evaluator.evaluateDSTIfStatement(this, context)
         is DSTSwitchStatement -> evaluator.evaluateDSTSwitchStatement(this, context)
         is DSTSwitchCase -> evaluator.evaluateDSTSwitchCase(this, context)
+        is DSTYieldStatement -> evaluator.evaluateDSTYieldStatement(this, context)
         is DSTTryStatement -> evaluator.evaluateDSTTryStatement(this, context)
         is DSTEmptyStatement -> evaluator.evaluateDSTEmptyStatement(this, context)
         is DSTTypeDeclarationStatement -> evaluator.evaluateDSTTypeDeclarationStatement(this, context)

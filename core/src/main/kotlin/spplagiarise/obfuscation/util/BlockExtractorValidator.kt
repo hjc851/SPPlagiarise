@@ -100,6 +100,10 @@ class BlockExtractorValidator : DSTNodeVisitor {
         declaredNames.add(node.name)
     }
 
+    override fun visitDSTInstanceOfExpression(node: DSTInstanceOfExpression) {
+        node.pattern?.let { declaredNames.add(it) }
+    }
+
     // Control Flow
 
 
@@ -108,6 +112,10 @@ class BlockExtractorValidator : DSTNodeVisitor {
     }
 
     override fun visitDSTContinueStatement(node: DSTContinueStatement) {
+        hasControlStatement = true
+    }
+
+    override fun visitDSTYieldStatement(node: DSTYieldStatement) {
         hasControlStatement = true
     }
 
