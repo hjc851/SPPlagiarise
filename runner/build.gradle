@@ -35,7 +35,16 @@ dependencies {
     implementation 'org.jboss.weld.se:weld-se-core:5.1.0.Final'
 
     // Tests
-    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+test {
+    useJUnitPlatform()
+    maxHeapSize = '4g'
+    workingDir = file('build/test-work')
+    doFirst { workingDir.mkdirs() }
 }
 
 task copyDependencies(type: Copy) {
@@ -46,6 +55,16 @@ task copyDependencies(type: Copy) {
 application {
     mainClass = 'spplagiarise.MainKt'
 }
+
+jar {
+    manifest {
+        attributes(
+                'Main-Class': application.mainClass.get()
+        )
+    }
+}
+
+
 
 // Change This
 run {

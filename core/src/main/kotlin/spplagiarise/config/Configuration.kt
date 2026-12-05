@@ -16,4 +16,7 @@ class Configuration {
     var l3: Boolean = true
     var l4: Boolean = true
     var l5: Boolean = true
+    var filters: List<String>? = null
+    var cachedSynonymsOnly: Boolean = false
+    var verify: Boolean = true
 }

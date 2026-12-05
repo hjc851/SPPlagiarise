@@ -39,7 +39,7 @@ open class AnalyticContext : IAnalyticContext {
     }
 
     override fun toDocument(): AnalyticsDocument {
-        val mods = stores.map { it.key.toString() to it.value.modCount }.toMap().toMutableMap()
+        val mods = stores.map { it.key.toString() to it.value.modCount }.toMap().toSortedMap()
         mods["identifiers"] = identifierMappingCount
         return AnalyticsDocument(mods)
     }

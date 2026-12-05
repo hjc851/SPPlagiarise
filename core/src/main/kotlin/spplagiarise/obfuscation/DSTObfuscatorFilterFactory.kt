@@ -24,7 +24,13 @@ class DSTObfuscatorFilterFactory {
 
     fun produceObfuscators(): List<DSTObfuscatorFilter> {
         val filters = mutableListOf<DSTObfuscatorFilter>()
+        val chosen = config.filters
         fun randAdd(producer: () -> DSTObfuscatorFilter) {
+            if (chosen != null) {
+                val filter = producer()
+                if (filter.javaClass.simpleName.substringBefore("$") in chosen) filters.add(filter)
+                return
+            }
             if (random.randomBoolean()) {
                 val filter = producer()
                 filters.add(filter)
@@ -32,14 +38,14 @@ class DSTObfuscatorFilterFactory {
         }
 
         //  L2
-        if (config.l2) {
+        if (config.l2 || chosen != null) {
             randAdd { inject<DeclarationTypeNameQualifierDequalifierFilter>() }
             randAdd { inject<ReplaceStaticFieldWithStaticImportFilter>() }
             randAdd { inject<ReplaceStaticMethodWithStaticImportFilter>() }
         }
 
         //  L3
-       if (config.l3) {
+       if (config.l3 || chosen != null) {
            randAdd { inject<ChangeAccessModifiersFilter>() }
            randAdd { inject<MoveKnownFieldAssignmentToInitialiserFilter>() }
            randAdd { inject<DeclareRedundantConstantsFilter>() }
@@ -50,12 +56,12 @@ class DSTObfuscatorFilterFactory {
        }
 
         //  L4
-        if (config.l4) {
+        if (config.l4 || chosen != null) {
             randAdd { inject<BlockExtractor>() }
         }
 
 //        //  L5
-        if (config.l5) {
+        if (config.l5 || chosen != null) {
             randAdd { inject<CombinedAssignmentExpanderFilter>() }
             randAdd { inject<ForToWhileLoopFilter>() }
             randAdd { inject<IncDecExpanderFilter>() }
@@ -64,6 +70,10 @@ class DSTObfuscatorFilterFactory {
             randAdd { inject<AddBracketsToExpressionFilter>() }
         }
 
+        if (chosen != null) {
+            val unknown = chosen - filters.map { it.javaClass.simpleName.substringBefore("$") }.toSet()
+            require(unknown.isEmpty()) { "Unknown filters: $unknown" }
+        }
         return filters
     }
 }

@@ -1,5 +1,7 @@
 package spplagiarise.synonyms
 
+import spplagiarise.config.Configuration
+
 import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.apache.commons.lang3.StringUtils
@@ -22,8 +24,13 @@ class DataMuseSynonymClient : ISynonymClient {
 
     private val mapper = ObjectMapper()
 
-    private val datamuseTarget = ClientBuilder.newClient()
+    @Inject
+    lateinit var config: Configuration
+
+    private val datamuseTarget by lazy {
+        ClientBuilder.newClient()
             .target("https://api.datamuse.com/words")
+    }
 
     override fun getSynonymsForTerm(term: String): List<String> {
 
@@ -53,6 +60,10 @@ class DataMuseSynonymClient : ISynonymClient {
         val component = component.lowercase()
         if (cache.containsKey(component))
             return cache[component]!!
+
+        // Identifiers are not to be sent elsewhere
+        if (config.cachedSynonymsOnly)
+            return emptyList()
 
         println("Querying synonyms for '$component'")
         val response = datamuseTarget.queryParam("ml", component)
