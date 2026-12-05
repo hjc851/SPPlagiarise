@@ -1,4 +1,6 @@
 package spplagiarise.obfuscation.filters
+import spplagiarise.dst.visitor.walk
+import spplagiarise.dst.visitor.DSTNodeVisitor
 
 import org.eclipse.jdt.core.dom.Assignment
 import org.eclipse.jdt.core.dom.IVariableBinding
@@ -28,9 +30,13 @@ class StandardiseVariableDeclarationsAtMethodStartFilter :
         val statementsCopy = node.statements.toMutableList()
         val decls = mutableListOf<DSTLocalVariableDeclarationGroup>()
 
+        // Not those of constants, which would no longer be, nor those of names declared within a block that
+        // they would then be in scope of
+        val inner = declaredWithin(node)
         val indicies = mutableListOf<Int>()
         node.statements.forEachIndexed { index, dstStatement ->
-            if (dstStatement is DSTLocalVariableDeclarationGroup && !dstStatement.type.binding.isArray)
+            if (dstStatement is DSTLocalVariableDeclarationGroup && !dstStatement.type.binding.isArray && !dstStatement.isFinal &&
+                dstStatement.variables.none { it.name.binding.name in inner })
                 indicies.add(index)
         }
 
@@ -66,8 +72,9 @@ class StandardiseVariableDeclarationsAtMethodStartFilter :
         val decls = mutableListOf<DSTFieldGroup>()
 
         val indicies = mutableListOf<Int>()
+        // Only fields without initialisers, which run in the order they are written
         node.bodyDeclarations.forEachIndexed { index, dstBodyDeclaration ->
-            if (dstBodyDeclaration is DSTFieldGroup && !dstBodyDeclaration.type.binding.isArray)
+            if (dstBodyDeclaration is DSTFieldGroup && !dstBodyDeclaration.type.binding.isArray && dstBodyDeclaration.fields.all { it.initialiser == null })
                 indicies.add(index)
         }
 
@@ -81,5 +88,19 @@ class StandardiseVariableDeclarationsAtMethodStartFilter :
 
         node.bodyDeclarations = declsCopy
         analyticContext.makeModification(this::class)
+    }
+
+    /** The names of the variables that are declared in blocks within [block], rather than by its own statements. */
+    private fun declaredWithin(block: DSTBlockStatement): Set<String> {
+        val names = mutableSetOf<String>()
+        for (statement in block.statements) {
+            if (statement is DSTLocalVariableDeclarationGroup) continue
+            statement.walk(object : DSTNodeVisitor {
+                override fun visitDSTLocalVariableDeclaration(node: DSTLocalVariableDeclaration) { names.add(node.name.binding.name) }
+                override fun visitDSTSingleVariableDeclaration(node: DSTSingleVariableDeclaration) { names.add(node.name.binding.name) }
+                override fun visitDSTParameter(node: DSTParameter) { names.add(node.name.binding.name) }
+            })
+        }
+        return names
     }
 }

@@ -1,4 +1,5 @@
 package spplagiarise.obfuscation.filters
+import spplagiarise.dst.TypeDeclarationType
 
 import org.eclipse.jdt.core.dom.SwitchCase
 import spplagiarise.analytics.IAnalyticContext
@@ -10,7 +11,8 @@ import spplagiarise.util.IRandomGenerator
 import java.util.concurrent.atomic.AtomicInteger
 import jakarta.inject.Inject
 
-private val syntheticVariableCounter = AtomicInteger(0)
+/** Numbers the fields that are added, starting again with each copy. */
+val syntheticVariableCounter = AtomicInteger(0)
 
 class ReplaceConstantWithVariableFilter: DSTObfuscatorFilter {
     @Inject
@@ -31,7 +33,8 @@ class ReplaceConstantWithVariableFilter: DSTObfuscatorFilter {
 
     override fun visitDSTClassOrInterfaceTypeDeclaration(node: DSTClassOrInterfaceTypeDeclaration) {
         currentType = node
-        isInnerClass = node.binding.declaringClass != null
+        // The fields of an interface cannot be private
+        isInnerClass = node.binding.declaringClass != null || node.declarationType == TypeDeclarationType.INTERFACE
     }
 
     override fun visitDSTEnumTypeDeclaration(node: DSTEnumTypeDeclaration) {
@@ -120,19 +123,4 @@ class ReplaceConstantWithVariableFilter: DSTObfuscatorFilter {
         analyticContext.makeModification(this::class)
     }
 
-    override fun visitDSTTypeLiteral(node: DSTTypeLiteral) {
-        if (!isMethod) return
-        if (isInnerClass) return
-        if (node.parent == null) return
-        if (node.parent is DSTSyntheticField) return
-        if (!config.extreme && !random.randomBoolean()) return
-        val name = DSTSyntheticName("syn" + "X" + syntheticVariableCounter.getAndIncrement() + node.typeBinding.name, node.typeBinding)
-        val field = DSTSyntheticField(name.clone(), typeFactory.produceTypeFromBinding(node.typeBinding), node.clone())
-
-        node.parent!!.replace(node, name)
-        val body = currentType.bodyDeclarations.toMutableList()
-        body.add(0, field)
-        currentType.bodyDeclarations = body
-        analyticContext.makeModification(this::class)
-    }
 }

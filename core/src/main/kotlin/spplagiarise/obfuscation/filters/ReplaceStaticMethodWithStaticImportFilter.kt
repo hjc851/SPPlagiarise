@@ -1,4 +1,6 @@
 package spplagiarise.obfuscation.filters
+import org.eclipse.jdt.core.dom.ITypeBinding
+import spplagiarise.obfuscation.util.Rewriting
 
 import org.eclipse.jdt.core.dom.IMethodBinding
 import spplagiarise.analytics.IAnalyticContext
@@ -39,8 +41,10 @@ class ReplaceStaticMethodWithStaticImportFilter: DSTObfuscatorFilter {
     override fun visitDSTMethodCall(node: DSTMethodCall) {
         val binding = node.binding
 
-        if (node.expression != null && Modifier.isStatic(binding.modifiers)) {
-            if (validateUseOfName(binding, node) && canImportStaticMethod(binding)) {
+        // Only of a type, as an expression would no longer be evaluated
+        val scope = node.expression
+        if (scope is DSTName && scope.binding is ITypeBinding && Modifier.isStatic(binding.modifiers)) {
+            if (validateUseOfName(binding, node) && canImportStaticMethod(binding) && !Rewriting.importClashes(compilationUnit, binding.declaringClass, binding.name, true)) {
                 if (!config.extreme && !random.randomBoolean()) return
 
                 if (needsToInsertImportForMethod(binding)) {

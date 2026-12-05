@@ -1,4 +1,7 @@
 package spplagiarise.obfuscation.filters
+import spplagiarise.dst.TypeDeclarationType
+import spplagiarise.dst.DSTClassOrInterfaceTypeDeclaration
+import spplagiarise.ast.ProgramFacts
 
 import spplagiarise.analytics.IAnalyticContext
 import spplagiarise.config.Configuration
@@ -20,7 +23,13 @@ class SynchroniserObfuscatorFilter : DSTObfuscatorFilter {
     @Inject
     private lateinit var config: Configuration
 
+    @Inject
+    private lateinit var facts: ProgramFacts
+
+    /** Only where there is one thread, as otherwise what a method waits for and holds onto could change. */
     override fun visitDSTMethodDeclaration(node: DSTMethodDeclaration) {
+        if (facts.usesThreads) return
+        if (node.modifiers.isDefault || (node.parent as? DSTClassOrInterfaceTypeDeclaration)?.declarationType == TypeDeclarationType.INTERFACE) return
         if (!config.extreme && !random.randomBoolean()) return
         val body = node.body
         if (body != null) {

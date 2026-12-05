@@ -1,4 +1,5 @@
 package spplagiarise.obfuscation.filters
+import spplagiarise.dst.*
 
 import spplagiarise.analytics.IAnalyticContext
 import spplagiarise.config.Configuration
@@ -23,8 +24,10 @@ class RearrangeMemberDeclarationsFilter : DSTObfuscatorFilter {
     override fun visitDSTClassOrInterfaceTypeDeclaration(node: DSTClassOrInterfaceTypeDeclaration) {
         if (!config.extreme && !random.randomBoolean()) return
 
-        node.bodyDeclarations = node.bodyDeclarations
-                .shuffled()
+        // Fields and initialisers are run in the order they are written, so keep theirs
+        fun isOrdered(declaration: DSTBodyDeclaration) = declaration is DSTFieldGroup || declaration is DSTInitialiser || declaration is DSTSyntheticField
+        val ordered = node.bodyDeclarations.filter { isOrdered(it) }.iterator()
+        node.bodyDeclarations = random.shuffle(node.bodyDeclarations).map { if (isOrdered(it)) ordered.next() else it }
         analyticContext.makeModification(this::class)
     }
 }

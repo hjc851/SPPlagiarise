@@ -18,6 +18,8 @@ interface IRandomGenerator {
     fun randomIndex(size: Int): Int
     fun <T> randomIndex(list: List<T>): T
 
+    fun <T> shuffle(list: List<T>): List<T>
+
     fun setSeed(seed: Long)
     fun setWeight(weight: Int)
 }
@@ -53,16 +55,19 @@ class RandomGenerator: IRandomGenerator {
         return random.nextInt()
     }
 
-    override fun randomChar(): Char {
-        val char = RandomStringUtils.randomAlphanumeric(1)[0]
-        return char
-    }
+    override fun <T> shuffle(list: List<T>): List<T> = list.shuffled(random)
+
+    override fun randomChar(): Char = ALPHANUMERIC[random.nextInt(ALPHANUMERIC.length)]
 
     override fun randomDouble(): Double {
         return random.nextDouble()
     }
 
     override fun randomString(): String {
-        return RandomStringUtils.randomAlphanumeric(abs(random.nextInt(20)))
+        return String(CharArray(random.nextInt(20)) { randomChar() })
+    }
+
+    private companion object {
+        const val ALPHANUMERIC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
     }
 }

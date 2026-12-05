@@ -180,6 +180,11 @@ class DeclarationTypeNameQualifierDequalifierFilter : DSTObfuscatorFilter {
         val lastNameComponent = binding.qualifiedName.split(".")
                 .last()
 
+        // Another type of the same name, imported or declared, would be taken for it
+        val simple = binding.erasure.name
+        if (cu.imports.any { it is DSTSingleImportDeclaration && it.binding.erasure.name == simple && !it.binding.erasure.isEqualTo(binding.erasure) }) return false
+        if (cu.types.any { it.binding.name == simple && !it.binding.isEqualTo(binding.erasure) }) return false
+
         val mem = object : Any() {
             var foundIdentifier: Boolean = false
         }

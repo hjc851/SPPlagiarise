@@ -21,59 +21,29 @@ class MoveKnownFieldAssignmentToInitialiserFilter : DSTObfuscatorFilter {
     @Inject
     private lateinit var config: Configuration
 
+    /**
+     * `int x = e;` is `int x; { x = e; }`, the initialiser just after the field, so that everything is
+     * initialised in the same order. Not of interfaces, whose fields are constants.
+     */
     override fun visitDSTClassOrInterfaceTypeDeclaration(node: DSTClassOrInterfaceTypeDeclaration) {
+        if (node.declarationType == TypeDeclarationType.INTERFACE) return
         if (!config.extreme && !random.randomBoolean()) return
-        val fieldGroups = node.bodyDeclarations.filterIsInstance<DSTFieldGroup>()
 
-        val staticInitialisations = mutableListOf<DSTAssignment>()
-        val instanceInitialisations = mutableListOf<DSTAssignment>()
+        val declarations = mutableListOf<DSTBodyDeclaration>()
+        for (declaration in node.bodyDeclarations) {
+            declarations.add(declaration)
+            if (declaration !is DSTFieldGroup || declaration.modifiers.isFinal || declaration.type.binding.isArray) continue
 
-        for (fieldGroup in fieldGroups) {
-            for (field in fieldGroup.fields) {
-                if (field.initialiser != null && !fieldGroup.modifiers.isFinal && !fieldGroup.type.binding.isArray) {
-                    val assignment = DSTAssignment(fieldGroup.type.binding, Assignment.Operator.ASSIGN, field.name.clone(), field.initialiser!!)
-                    field.initialiser = null
-
-                    analyticContext.makeModification(this::class)
-
-                    if (fieldGroup.modifiers.isStatic) {
-                        staticInitialisations.add(assignment)
-                    } else {
-                        instanceInitialisations.add(assignment)
-                    }
-                }
+            val assignments = mutableListOf<DSTStatement>()
+            for (field in declaration.fields) {
+                val initialiser = field.initialiser ?: continue
+                if (field.extraDimensions > 0 || initialiser is DSTArrayInitialiser) continue
+                field.initialiser = null
+                assignments.add(DSTExpressionStatement(DSTAssignment(declaration.type.binding, Assignment.Operator.ASSIGN, field.name.clone(), initialiser)))
+                analyticContext.makeModification(this::class)
             }
+            if (assignments.isNotEmpty()) declarations.add(DSTInitialiser(declaration.modifiers.isStatic, DSTBlockStatement(assignments)).also { it.parent = node })
         }
-
-        if (staticInitialisations.isNotEmpty()) {
-            val staticBlock = getInitialiserBlock(node, true)
-
-            val statements = staticBlock.body.statements + staticInitialisations.map { DSTExpressionStatement(it) }
-            val body = DSTBlockStatement(statements)
-            staticBlock.body = body
-            body.parent = staticBlock
-        }
-
-        if (instanceInitialisations.isNotEmpty()) {
-            val instanceBlock = getInitialiserBlock(node, false)
-
-            val statements = instanceBlock.body.statements + instanceInitialisations.map { DSTExpressionStatement(it) }
-            val body = DSTBlockStatement(statements)
-            instanceBlock.body = body
-        }
-    }
-
-    private fun getInitialiserBlock(node: DSTClassOrInterfaceTypeDeclaration, isStatic: Boolean): DSTInitialiser {
-        var block = node.bodyDeclarations
-                .firstOrNull { it is DSTInitialiser && it.isStatic == isStatic } as DSTInitialiser?
-
-        if (block == null) {
-            block = DSTInitialiser(isStatic, DSTBlockStatement(emptyList()))
-            node.bodyDeclarations = node.bodyDeclarations + block
-            block.parent = node
-            analyticContext.makeModification(this::class)
-        }
-
-        return block
+        node.bodyDeclarations = declarations
     }
 }

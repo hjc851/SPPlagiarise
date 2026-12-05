@@ -1,4 +1,5 @@
 package spplagiarise.obfuscation.filters
+import spplagiarise.ast.ProgramFacts
 
 import spplagiarise.analytics.IAnalyticContext
 import spplagiarise.config.Configuration
@@ -20,6 +21,9 @@ class ChangeAccessModifiersFilter : DSTObfuscatorFilter {
     
     @Inject
     private lateinit var config: Configuration
+
+    @Inject
+    private lateinit var facts: ProgramFacts
 
     override fun visitDSTClassOrInterfaceTypeDeclaration(node: DSTClassOrInterfaceTypeDeclaration) {
         if (!config.extreme && !random.randomBoolean()) return
@@ -60,6 +64,8 @@ class ChangeAccessModifiersFilter : DSTObfuscatorFilter {
     }
 
     override fun visitDSTConstructorDeclaration(node: DSTConstructorDeclaration) {
+        // Those of an enum cannot be public
+        if (node.parent is DSTEnumTypeDeclaration) return
         if (!config.extreme && !random.randomBoolean()) return
         if (node.accessModifier != AccessModifier.PUBLIC) {
             node.accessModifier = AccessModifier.PUBLIC
@@ -69,6 +75,10 @@ class ChangeAccessModifiersFilter : DSTObfuscatorFilter {
 
     override fun visitDSTMethodDeclaration(node: DSTMethodDeclaration) {
         if (!config.extreme && !random.randomBoolean()) return
+        // A private method that became public could be overridden, and one that is overridden would have to be
+        // overridden by public ones
+        if (node.accessModifier == AccessModifier.PRIVATE) return
+        if (node.binding.methodDeclaration.key in facts.overridden) return
         if (node.accessModifier != AccessModifier.PUBLIC && node.binding.searchOverridenMethod() == null && !node.modifiers.isAbstract) {
             node.accessModifier = AccessModifier.PUBLIC
             analyticContext.makeModification(this::class)

@@ -1,5 +1,9 @@
 package spplagiarise.obfuscation.filters
 
+import spplagiarise.obfuscation.util.Rewriting
+
+import spplagiarise.obfuscation.util.DSTTypeFactory
+
 import org.eclipse.jdt.core.dom.Assignment
 import org.eclipse.jdt.core.dom.InfixExpression
 import spplagiarise.analytics.IAnalyticContext
@@ -25,19 +29,24 @@ class CombinedAssignmentExpanderFilter: DSTObfuscatorFilter {
     @Inject
     private lateinit var config: Configuration
 
+    @Inject
+    private lateinit var types: DSTTypeFactory
+
+    /** `x op= e` is `x = (T) (x op (e))`, where x is evaluated only once, so only if it can be twice. */
     override fun visitDSTAssignment(node: DSTAssignment) {
         if (node.parent == null || node.parent !is DSTExpressionStatement) return
-        if (node.operator != Assignment.Operator.ASSIGN) {
-            if (!config.extreme && !random.randomBoolean()) return
-            val equivalentOp = equivalentBinaryOperatorFor(node.operator)
+        if (node.operator == Assignment.Operator.ASSIGN) return
+        val equivalentOp = equivalentBinaryOperatorFor(node.operator) ?: return
+        if (!Rewriting.isRepeatable(node.assignee)) return
+        if (!config.extreme && !random.randomBoolean()) return
 
-            if (equivalentOp != null) {
-                val infix = DSTSingleInfixExpression(node.typeBinding, equivalentOp, node.assignee.clone(), node.expression)
-                node.expression = infix
-                infix.parent = node
-                analyticContext.makeModification(this::class)
-            }
-        }
+        val type = node.typeBinding
+        val operation = DSTSingleInfixExpression(type, equivalentOp, node.assignee.clone(), Rewriting.parenthesised(node.expression))
+        val value = if (type.isPrimitive) Rewriting.castTo(type, operation, types) else operation
+        node.operator = Assignment.Operator.ASSIGN
+        node.expression = value
+        value.parent = node
+        analyticContext.makeModification(this::class)
     }
 
     private fun equivalentBinaryOperatorFor(op: Assignment.Operator): InfixExpression.Operator? {

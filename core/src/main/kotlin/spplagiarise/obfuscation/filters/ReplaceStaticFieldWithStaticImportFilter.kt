@@ -1,4 +1,6 @@
 package spplagiarise.obfuscation.filters
+import org.eclipse.jdt.core.dom.ITypeBinding
+import spplagiarise.obfuscation.util.Rewriting
 
 import org.eclipse.jdt.core.dom.IVariableBinding
 import spplagiarise.analytics.IAnalyticContext
@@ -43,8 +45,9 @@ class ReplaceStaticFieldWithStaticImportFilter: DSTObfuscatorFilter {
             if (binding.declaringClass == null) return
             if (binding.declaringClass.`package` == null || binding.declaringClass.`package`.name == "") return
 
-            if (node.scope != null && Modifier.isStatic(binding.modifiers)) {
-                if (validateUseOfName(binding, node) && canImportStaticField(binding)) {
+            val scope = node.scope
+            if (scope is DSTName && scope.binding is ITypeBinding && Modifier.isStatic(binding.modifiers)) {
+                if (validateUseOfName(binding, node) && canImportStaticField(binding) && !Rewriting.importClashes(compilationUnit, binding.declaringClass, binding.name, false)) {
                     if (!config.extreme && !random.randomBoolean()) return
 
                     if (needsToInsertImportForMethod(binding)) {
@@ -71,7 +74,7 @@ class ReplaceStaticFieldWithStaticImportFilter: DSTObfuscatorFilter {
             if (binding.declaringClass.`package` == null || binding.declaringClass.`package`.name == "") return
 
             if (Modifier.isStatic(binding.modifiers)) {
-                if (validateUseOfName(binding, node) && canImportStaticField(binding)) {
+                if (validateUseOfName(binding, node) && canImportStaticField(binding) && !Rewriting.importClashes(compilationUnit, binding.declaringClass, binding.name, false)) {
                     if (!config.extreme && !random.randomBoolean()) return
 
                     if (needsToInsertImportForMethod(binding)) {
