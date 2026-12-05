@@ -216,7 +216,6 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
     }
 
     override fun visitDSTAnnotationMember(node: DSTAnnotationMember) {
-        print(node.accessModifier.text())
         print(node.type.evaluate())
         print(" ")
         print(node.name.evaluate())
@@ -270,7 +269,7 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
             node.typeParameters.forEachIndexed { index, dstType ->
                 print(dstType.evaluate())
 
-                if (index < node.parameters.size - 1)
+                if (index < node.typeParameters.size - 1)
                     print(", ")
             }
 
@@ -316,7 +315,7 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
             node.typeParameters.forEachIndexed { index, dstType ->
                 print(dstType.evaluate())
 
-                if (index < node.parameters.size - 1)
+                if (index < node.typeParameters.size - 1)
                     print(", ")
             }
 
@@ -376,7 +375,7 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
             node.typeParameters.forEachIndexed { index, dstType ->
                 print(dstType)
 
-                if (index < node.parameters.size - 1)
+                if (index < node.typeParameters.size - 1)
                     print(", ")
             }
 
@@ -556,6 +555,9 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
 
     override fun visitDSTPrefixExpression(node: DSTPrefixExpression) {
         print(node.operator.toString())
+        // Otherwise `-(-x)` would be `--x`
+        val operand = node.expression
+        if (operand is DSTPrefixExpression || (operand is DSTNumberLiteral && operand.value.startsWith("-"))) print(" ")
         node.expression.accept(this)
     }
 
@@ -668,7 +670,12 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
     }
 
     override fun visitDSTSuperFieldAccessExpression(node: DSTSuperFieldAccessExpression) {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+        if (node.qualifier != null) {
+            print(node.qualifier!!.evaluate())
+            print(".")
+        }
+        print("super.")
+        print(node.name.evaluate())
     }
 
     override fun visitDSTThisExpression(node: DSTThisExpression) {
@@ -684,41 +691,63 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
         node.expression.accept(this)
         print(" instanceof ")
         print(node.type.evaluate())
+        if (node.pattern != null) {
+            print(" ")
+            print(node.pattern!!.evaluate())
+        }
     }
 
     override fun visitDSTLambdaExpression(node: DSTLambdaExpression) {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+        print("(")
+        node.parameters.forEachIndexed { index, parameter ->
+            if (index > 0) print(", ")
+            when (parameter) {
+                is DSTLocalVariableDeclaration -> print(parameter.name.evaluate())
+                is DSTParameter -> parameter.accept(this)
+                else -> parameter.accept(this)
+            }
+        }
+        print(") -> ")
+        node.body.accept(this)
+    }
+
+    private fun typeArguments(arguments: List<DSTType>) {
+        if (arguments.isEmpty()) return
+        print("<")
+        print(arguments.joinToString(", ") { it.evaluate() })
+        print(">")
     }
 
     override fun visitDSTCreationRefExpression(node: DSTCreationRefExpression) {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+        print(node.type.evaluate())
+        print("::")
+        typeArguments(node.typeParameters)
+        print("new")
     }
 
     override fun visitDSTTypeMethodRefExpression(node: DSTTypeMethodRefExpression) {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+        print(node.type.evaluate())
+        print("::")
+        typeArguments(node.typeParameters)
+        print(node.name.evaluate())
     }
 
     override fun visitDSTSuperMethodRefExpression(node: DSTSuperMethodRefExpression) {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+        if (node.qualifier != null) {
+            print(node.qualifier!!.evaluate())
+            print(".")
+        }
+        print("super::")
+        typeArguments(node.typeParameters)
+        print(node.name.evaluate())
     }
 
     override fun visitDSTExpressionMethodRefExpression(node: DSTExpressionMethodRefExpression) {
 
         node.expression.accept(this)
         print("::")
+        typeArguments(node.typeParameters)
         print(node.name.evaluate())
-
-        if (node.typeParameters.isNotEmpty()) {
-            print("<")
-            node.typeParameters.forEachIndexed { index, dstType ->
-                print(dstType.evaluate())
-
-                if (index < node.typeParameters.size-1) {
-                    print(", ")
-                }
-            }
-            print(">")
-        }
     }
 
     //
@@ -741,6 +770,7 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
     }
 
     override fun visitDSTLocalVariableDeclarationGroup(node: DSTLocalVariableDeclarationGroup) {
+        if (node.isFinal) print("final ")
         print(node.type.evaluate())
         print(" ")
         node.variables.forEachIndexed { index, dstLocalVariableDeclaration ->
@@ -851,7 +881,6 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
                 print(", ")
         }
         print(")")
-        println(";")
     }
 
     override fun visitDSTSuperConstructorCall(node: DSTSuperConstructorCall) {
@@ -920,7 +949,7 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
         print("break")
         if (node.label != null) {
             print(" ")
-            node.label!!.accept(this)
+            print(node.label!!)
         }
         println(";")
     }
@@ -929,7 +958,7 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
         print("continue")
         if (node.label != null) {
             print(" ")
-            node.label!!.accept(this)
+            print(node.label!!)
         }
         println(";")
     }
@@ -974,13 +1003,17 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
     }
 
     override fun visitDSTSwitchCase(node: DSTSwitchCase) {
-        if (node.isDefault) {
-            println("default:")
+        if (node.isDefault && node.expressions.isEmpty()) {
+            print("default")
         } else {
             print("case ")
-            node.expression!!.accept(this)
-            println(":")
+            node.expressions.forEachIndexed { index, expression ->
+                if (index > 0) print(", ")
+                expression.accept(this)
+            }
+            if (node.isDefault) print(", default")
         }
+        println(if (node.isArrow) " ->" else ":")
     }
 
     override fun visitDSTTryStatement(node: DSTTryStatement) {
@@ -1027,11 +1060,13 @@ class DSTPrinter(val out: Writer, val evaluator: DSTNameAndTypeEvaluator<String,
     }
 
     override fun visitDSTAssertStatement(node: DSTAssertStatement) {
-        print("assert(")
+        print("assert ")
         node.expression.accept(this)
-        print(", ")
-        node.message.accept(this)
-        println(");")
+        if (node.message != null) {
+            print(" : ")
+            node.message!!.accept(this)
+        }
+        println(";")
     }
 
     //  Names -> Should only be used for expressions

@@ -13,7 +13,6 @@ interface DSTStatementEvaluator<T, U> {
     abstract fun evaluateDSTDoWhileStatement(node: DSTDoWhileStatement, context: U): T
     abstract fun evaluateDSTForStatement(node: DSTForStatement, context: U): T
     abstract fun evaluateDSTForEachStatement(node: DSTForEachStatement, context: U): T
-    abstract fun evaluateDSTSuperMethodCall(node: DSTSuperMethodCall, context: U): T
     abstract fun evaluateDSTSuperConstructorCall(node: DSTSuperConstructorCall, context: U): T
     abstract fun evaluateDSTThisConstructorCall(node: DSTThisConstructorCall, context: U): T
     abstract fun evaluateDSTSynchronisedStatement(node: DSTSynchronisedStatement, context: U): T
@@ -45,7 +44,6 @@ fun <T, U> DSTStatement.evaluate(evaluator: DSTStatementEvaluator<T, U>, context
         is DSTDoWhileStatement -> evaluator.evaluateDSTDoWhileStatement(this, context)
         is DSTForStatement -> evaluator.evaluateDSTForStatement(this, context)
         is DSTForEachStatement -> evaluator.evaluateDSTForEachStatement(this, context)
-        is DSTSuperMethodCall -> evaluator.evaluateDSTSuperMethodCall(this, context)
         is DSTSuperConstructorCall -> evaluator.evaluateDSTSuperConstructorCall(this, context)
         is DSTThisConstructorCall -> evaluator.evaluateDSTThisConstructorCall(this, context)
         is DSTSynchronisedStatement -> evaluator.evaluateDSTSynchronisedStatement(this, context)

@@ -1,5 +1,7 @@
 package spplagiarise.dst
 
+import org.eclipse.jdt.core.dom.ITypeBinding
+
 import org.eclipse.jdt.core.dom.IMethodBinding
 
 //
@@ -28,7 +30,8 @@ class DSTExpressionStatement(var expression: DSTExpression) : DSTStatement() {
 
 class DSTLocalVariableDeclarationGroup(
         var variables: List<DSTLocalVariableDeclaration>,
-        var type: DSTType
+        var type: DSTType,
+        var isFinal: Boolean = false
 ) : DSTStatement() {
     init {
         variables.assignParent()
@@ -116,7 +119,12 @@ class DSTSuperMethodCall(
         var qualifier: DSTName?,
         var arguments: List<DSTExpressionOrName>,
         var typeArguments: List<DSTType>
-) : DSTStatement() {
+) : DSTExpression() {
+    // Not a field of its own, as copies are made of nodes by their fields
+    override var typeBinding: ITypeBinding
+        get() = binding.returnType
+        set(value) {}
+
     init {
         name?.parent = this
         qualifier?.parent = this
@@ -171,17 +179,9 @@ class DSTLabeledStatement(
     }
 }
 
-class DSTBreakStatement(var label: DSTName?) : DSTStatement() {
-    init {
-        label?.parent = this
-    }
-}
+class DSTBreakStatement(var label: String?) : DSTStatement()
 
-class DSTContinueStatement(var label: DSTName?) : DSTStatement() {
-    init {
-        label?.parent = this
-    }
-}
+class DSTContinueStatement(var label: String?) : DSTStatement()
 
 class DSTReturnStatement(
         var expression: DSTExpressionOrName?
@@ -222,12 +222,14 @@ class DSTSwitchStatement(
     }
 }
 
+/** `case a, b:`, or `default:`, or either with an arrow, `case a ->`, when what follows it is the only statement. */
 class DSTSwitchCase(
-        var expression: DSTExpressionOrName?,
-        var isDefault: Boolean
+        var expressions: List<DSTExpressionOrName>,
+        var isDefault: Boolean,
+        var isArrow: Boolean
 ) : DSTStatement() {
     init {
-        expression?.parent = this
+        expressions.assignParent()
     }
 }
 
@@ -270,11 +272,11 @@ class DSTTypeDeclarationStatement(
 }
 
 class DSTAssertStatement(
-        var message: DSTExpressionOrName,
+        var message: DSTExpressionOrName?,
         var expression: DSTExpressionOrName
 ) : DSTStatement() {
     init {
-        message.parent = this
+        message?.parent = this
         expression.parent = this
     }
 }

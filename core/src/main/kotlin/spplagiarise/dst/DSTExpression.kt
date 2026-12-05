@@ -222,9 +222,12 @@ class DSTThisExpression(
 class DSTInstanceOfExpression(
         override var typeBinding: ITypeBinding,
         var expression: DSTExpressionOrName,
-        var type: DSTType
+        var type: DSTType,
+        /** The variable of `x instanceof T name`. */
+        var pattern: DSTSimpleName? = null
 ) : DSTExpression() {
     init {
+        pattern?.parent = this
         expression.parent = this
         type.parent = this
     }

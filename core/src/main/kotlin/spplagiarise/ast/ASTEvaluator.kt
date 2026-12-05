@@ -58,6 +58,8 @@ abstract class ASTEvaluator<T> {
     abstract fun evaluateBooleanLiteral(node: BooleanLiteral): T
     abstract fun evaluateConditionalExpression(node: ConditionalExpression): T
     abstract fun evaluateInstanceofExpression(node: InstanceofExpression): T
+    abstract fun evaluatePatternInstanceofExpression(node: PatternInstanceofExpression): T
+    abstract fun evaluateTextBlock(node: TextBlock): T
     abstract fun evaluateArrayInitializer(node: ArrayInitializer): T
     abstract fun evaluateCreationReference(node: CreationReference): T
     abstract fun evaluateTypeMethodReference(node: TypeMethodReference): T
@@ -161,6 +163,8 @@ fun <T> ASTNode.evaluate(evaluator: ASTEvaluator<T>): T {
         is BooleanLiteral -> evaluator.evaluateBooleanLiteral(this)
         is ConditionalExpression -> evaluator.evaluateConditionalExpression(this)
         is InstanceofExpression -> evaluator.evaluateInstanceofExpression(this)
+        is PatternInstanceofExpression -> evaluator.evaluatePatternInstanceofExpression(this)
+        is TextBlock -> evaluator.evaluateTextBlock(this)
         is ArrayInitializer -> evaluator.evaluateArrayInitializer(this)
         is CreationReference -> evaluator.evaluateCreationReference(this)
         is TypeMethodReference -> evaluator.evaluateTypeMethodReference(this)

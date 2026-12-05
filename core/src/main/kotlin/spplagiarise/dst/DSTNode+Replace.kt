@@ -16,12 +16,10 @@ fun DSTNode.replace(node: DSTNode, with: DSTNode) {
             return
 
         } else if (value is JList<*>) {
-            val index = value.indexOf(node)
+            // By identity, and into a list of its own, as lists can be immutable or shared
+            val index = value.indexOfFirst { it === node }
             if (index >= 0) {
-                val method = value::class.java.getMethod("set", Int::class.java, Object::class.java)
-                method.isAccessible = true
-                method.invoke(value, index, with)
-
+                field.set(this, value.toMutableList().also { it[index] = with })
                 with.parent = this
                 return
             }

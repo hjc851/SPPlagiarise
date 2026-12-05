@@ -138,7 +138,7 @@ object ExpressionBindingResolver : DSTExpressionOrNameEvaluator<List<DSTSimpleNa
     }
 
     override fun evaluateDSTAssertStatement(node: DSTAssertStatement, context: Unit): List<DSTSimpleName> {
-        return node.expression.evaluate(this) + node.message.evaluate(this)
+        return node.expression.evaluate(this) + (node.message?.evaluate(this) ?: emptyList())
     }
 
     //
@@ -195,8 +195,6 @@ object ExpressionBindingResolver : DSTExpressionOrNameEvaluator<List<DSTSimpleNa
         val expression = node.expression
         if (expression is DSTExpressionOrName) {
             return expression.evaluate(this)
-        } else if (expression is DSTSuperMethodCall) {
-            TODO()
         } else {
             TODO()
         }

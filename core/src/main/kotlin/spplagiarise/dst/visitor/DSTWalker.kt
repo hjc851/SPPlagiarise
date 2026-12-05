@@ -278,6 +278,7 @@ class DSTNodeWalker(val visitor: DSTNodeVisitor) : DSTNodeVisitor {
 
         node.expression.accept(this)
         node.type.accept(this)
+        node.pattern?.accept(this)
     }
 
     override fun visitDSTLambdaExpression(node: DSTLambdaExpression) {
@@ -385,6 +386,8 @@ class DSTNodeWalker(val visitor: DSTNodeVisitor) : DSTNodeVisitor {
 
     override fun visitDSTWildcardType(node: DSTWildcardType) {
         visitor.visitDSTWildcardType(node)
+
+        node.bound?.accept(this)
     }
 
     override fun visitDSTUnionType(node: DSTUnionType) {
@@ -563,7 +566,7 @@ class DSTNodeWalker(val visitor: DSTNodeVisitor) : DSTNodeVisitor {
     override fun visitDSTSwitchCase(node: DSTSwitchCase) {
         visitor.visitDSTSwitchCase(node)
 
-        node.expression?.accept(this)
+        node.expressions.accept(this)
     }
 
     override fun visitDSTTryStatement(node: DSTTryStatement) {
@@ -589,7 +592,7 @@ class DSTNodeWalker(val visitor: DSTNodeVisitor) : DSTNodeVisitor {
         visitor.visitDSTAssertStatement(node)
 
         node.expression.accept(this)
-        node.message.accept(this)
+        node.message?.accept(this)
     }
 
     override fun visitDSTCatchClause(node: DSTCatchClause) {

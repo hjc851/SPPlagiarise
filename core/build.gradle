@@ -26,7 +26,7 @@ dependencies {
     implementation 'com.fasterxml.jackson.module:jackson-module-kotlin:2.17.2'
 
     // Java Parser
-    implementation 'org.eclipse.jdt:org.eclipse.jdt.core:3.38.0'
+    implementation 'org.eclipse.jdt:org.eclipse.jdt.core:3.47.0'
 
     // File Cache
     implementation 'org.mapdb:mapdb:3.1.0'

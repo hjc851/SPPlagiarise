@@ -1,5 +1,7 @@
 package spplagiarise.printing
 
+import spplagiarise.dst.AccessModifier
+
 import spplagiarise.analytics.IAnalyticContext
 import spplagiarise.config.Configuration
 import spplagiarise.document.Serializer
@@ -75,14 +77,15 @@ class JavaOutputWriter {
                     null
                 )
 
-                val document = Document(source)
+                // The formatter gives nothing if what it is given does not parse
+            if (edits == null) throw IllegalStateException("Generated code that does not parse in $filePath")
+            val document = Document(source)
                 edits.apply(document)
 
                 Files.writeString(filePath, document.get())
 
             } catch (e: Exception) {
-                println("Unexpected error while writing document")
-                e.printStackTrace()
+                throw IllegalStateException("Cannot write $filePath", e)
             }
         }
 
@@ -105,8 +108,8 @@ class JavaOutputWriter {
                 Files.createDirectories(filePath)
         }
 
-        val publicClassName = dcu.types
-                .first()
+        // The file is named after the type that is public, if one is
+        val publicClassName = (dcu.types.firstOrNull { it.accessModifier == AccessModifier.PUBLIC } ?: dcu.types.first())
                 .name
                 .let { deferredNameMappingContext.getMappedName(it.id, true) }
 

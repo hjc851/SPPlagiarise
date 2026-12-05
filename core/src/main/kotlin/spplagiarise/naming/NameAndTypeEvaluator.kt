@@ -69,16 +69,15 @@ class NameAndTypeEvaluator : DSTNameAndTypeEvaluator<String, Unit> {
     }
 
     override fun evaluateDSTWildcardType(node: DSTWildcardType, context: Unit): String {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+        val bound = node.bound ?: return "?"
+        return (if (node.isUpperBound) "? extends " else "? super ") + bound.evaluate(this, Unit)
     }
 
-    override fun evaluateDSTUnionType(node: DSTUnionType, context: Unit): String {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
-    }
+    override fun evaluateDSTUnionType(node: DSTUnionType, context: Unit): String =
+        node.types.joinToString(" | ") { it.evaluate(this, Unit) }
 
-    override fun evaluateDSTIntersectionType(node: DSTIntersectionType, context: Unit): String {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
-    }
+    override fun evaluateDSTIntersectionType(node: DSTIntersectionType, context: Unit): String =
+        node.types.joinToString(" & ") { it.evaluate(this, Unit) }
 
     override fun evaluateDSTTypeParameter(node: DSTTypeParameter, context: Unit): String {
         val builder = StringBuilder()
@@ -94,7 +93,7 @@ class NameAndTypeEvaluator : DSTNameAndTypeEvaluator<String, Unit> {
                 builder.append(dstType.evaluate(this, Unit))
 
                 if (index < node.bounds.size - 1)
-                    print(" & ")
+                    builder.append(" & ")
             }
         }
 

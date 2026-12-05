@@ -76,8 +76,8 @@ class DSTNameQualifiedType(
 }
 
 class DSTWildcardType(
-        bound: DSTType?,
-        isUpperBound: Boolean,
+        var bound: DSTType?,
+        var isUpperBound: Boolean,
         override var binding: ITypeBinding
 ) : DSTType() {
     init {

@@ -21,6 +21,9 @@ class DSTProducer(
         return DSTCompilationUnit(packageDeclaration, imports.toMutableList(), types.toMutableList())
     }
 
+    private fun packageName(binding: IPackageBinding): DSTSimpleName =
+        if (bindings.contains(binding.key)) nameContext.resolvePackageNameForBinding(binding) else DSTKnownSimpleName(binding.name, binding)
+
     override fun evaluatePackageDeclaration(node: PackageDeclaration): DSTPackageDeclaration {
         val name = nameContext.resolvePackageNameForBinding(node.resolveBinding())
         return DSTPackageDeclaration(name)
@@ -130,7 +133,7 @@ class DSTProducer(
 
     override fun evaluateAnnotationTypeMemberDeclaration(node: AnnotationTypeMemberDeclaration): DSTAnnotationMember {
         val accessModifier = AccessModifierFactory.get(node.modifiers)
-        val name = node.name.evaluate(this) as DSTDeferredSimpleName
+        val name = node.name.evaluate(this) as DSTSimpleName
         val type = node.type.evaluate(this) as DSTType
         val defaultValue = node.default?.evaluate(this) as DSTExpressionOrName?
 
@@ -202,7 +205,9 @@ class DSTProducer(
                     body
             )
         } else {
-            val returnType = node.returnType2.evaluate(this) as DSTType
+            val declared = node.returnType2.evaluate(this) as DSTType
+            // As in `int f()[]`
+            val returnType = if (node.extraDimensions == 0) declared else DSTArrayType(declared, node.extraDimensions, binding.returnType)
             val name = if (bindings.contains(binding.key)) {
                 nameContext.resolveMethodNameForBinding(binding)
             } else {
@@ -247,7 +252,7 @@ class DSTProducer(
         var binding = node.resolveBinding()
 
         if (binding == null) {
-            throw IllegalStateException("")
+            throw IllegalStateException("No binding for '${node.identifier}' in ${node.parent?.javaClass?.simpleName}")
         }
 
         if (binding is ITypeBinding)
@@ -269,8 +274,12 @@ class DSTProducer(
         }
     }
 
-    override fun evaluateQualifiedName(node: QualifiedName): DSTQualifiedName {
+    override fun evaluateQualifiedName(node: QualifiedName): DSTName {
         var binding = node.resolveBinding()
+
+        // A package is named as a whole, as its name is what the names of those in it start with
+        if (binding is IPackageBinding)
+            return packageName(binding)
 
         if (binding is ITypeBinding)
             binding = binding.erasure
@@ -326,11 +335,11 @@ class DSTProducer(
     }
 
     override fun evaluateUnionType(node: UnionType): DSTNode {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+        return DSTUnionType(node.types().map { (it as ASTNode).evaluate(this) as DSTType }, node.resolveBinding())
     }
 
     override fun evaluateIntersectionType(node: IntersectionType): DSTNode {
-        TODO("not implemented") //To change body of created functions use File | Settings | File Templates.
+        return DSTIntersectionType(node.types().map { (it as ASTNode).evaluate(this) as DSTType }, node.resolveBinding())
     }
 
     override fun evaluateTypeParameter(node: TypeParameter): DSTNode {
@@ -356,7 +365,7 @@ class DSTProducer(
     }
 
     override fun evaluateContinueStatement(node: ContinueStatement): DSTContinueStatement {
-        return DSTContinueStatement(node.label?.evaluate(this) as DSTName?)
+        return DSTContinueStatement(node.label?.identifier)
     }
 
     override fun evaluateExpressionStatement(node: ExpressionStatement): DSTStatement {
@@ -400,7 +409,7 @@ class DSTProducer(
     }
 
     override fun evaluateAssertStatement(node: AssertStatement): DSTAssertStatement {
-        val message = node.message.evaluate(this) as DSTExpressionOrName
+        val message = node.message?.evaluate(this) as DSTExpressionOrName?
         val expression = node.expression.evaluate(this) as DSTExpressionOrName
 
         return DSTAssertStatement(message, expression)
@@ -426,7 +435,19 @@ class DSTProducer(
     }
 
     override fun evaluateBreakStatement(node: BreakStatement): DSTBreakStatement {
-        return DSTBreakStatement(node.label?.evaluate(this) as DSTName?)
+        return DSTBreakStatement(node.label?.identifier)
+    }
+
+    override fun evaluateTextBlock(node: TextBlock): DSTStringLiteral {
+        return DSTStringLiteral(node.resolveTypeBinding(), node.escapedValue)
+    }
+
+    override fun evaluatePatternInstanceofExpression(node: PatternInstanceofExpression): DSTInstanceOfExpression {
+        val expression = node.leftOperand.evaluate(this) as DSTExpressionOrName
+        val pattern = node.pattern as? TypePattern ?: throw UnsupportedOperationException("Patterns other than of a type")
+        val variable = pattern.patternVariable as SingleVariableDeclaration
+        val type = variable.type.evaluate(this) as DSTType
+        return DSTInstanceOfExpression(node.resolveTypeBinding(), expression, type, nameContext.resolveVariableNameForBinding(variable.resolveBinding()))
     }
 
     override fun evaluateInstanceofExpression(node: InstanceofExpression): DSTInstanceOfExpression {
@@ -638,8 +659,9 @@ class DSTProducer(
         if (binding.isField)
             TODO()
 
+        // Of a lambda expression, without a type
         if (binding.isParameter)
-            TODO()
+            return DSTLocalVariableDeclaration(nameContext.resolveVariableNameForBinding(binding), node.extraDimensions, null)
 
         if (binding.isEnumConstant)
             TODO()
@@ -654,7 +676,7 @@ class DSTProducer(
     override fun evaluateVariableDeclarationStatement(node: VariableDeclarationStatement): DSTLocalVariableDeclarationGroup {
         val type = node.type.evaluate(this) as DSTType
         val locals = node.fragments().map { (it as ASTNode).evaluate(this) as DSTLocalVariableDeclaration }
-        return DSTLocalVariableDeclarationGroup(locals, type)
+        return DSTLocalVariableDeclarationGroup(locals, type, Modifier.isFinal(node.modifiers))
     }
 
     override fun evaluateVariableDeclarationExpression(node: VariableDeclarationExpression): DSTVariableDeclarationExpression {
@@ -681,9 +703,8 @@ class DSTProducer(
     }
 
     override fun evaluateSwitchCase(node: SwitchCase): DSTSwitchCase {
-        val expr = node.expression?.evaluate(this) as DSTExpressionOrName?
-        val isDefault = node.isDefault
-        return DSTSwitchCase(expr, isDefault)
+        val expressions = node.expressions().map { (it as ASTNode).evaluate(this) as DSTExpressionOrName }
+        return DSTSwitchCase(expressions, node.isDefault, node.isSwitchLabeledRule)
     }
 
     override fun evaluateConditionalExpression(node: ConditionalExpression): DSTConditionalExpression {

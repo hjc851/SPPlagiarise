@@ -124,7 +124,7 @@ class DSTAnnotationTypeDeclaration(
 
 class DSTAnnotationMember(
         var accessModifier: AccessModifier,
-        var name: DSTDeferredSimpleName,
+        var name: DSTSimpleName,
         var type: DSTType,
         var defaultValue: DSTExpressionOrName?
 ) : DSTBodyDeclaration()

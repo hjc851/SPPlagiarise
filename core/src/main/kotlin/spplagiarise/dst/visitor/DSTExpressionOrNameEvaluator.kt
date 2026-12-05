@@ -10,6 +10,7 @@ interface DSTExpressionOrNameEvaluator<T, U> {
     abstract fun evaluateDSTTypeLiteral(node: DSTTypeLiteral, context: U): T
     abstract fun evaluateDSTNullLiteral(node: DSTNullLiteral, context: U): T
     abstract fun evaluateDSTMethodCall(node: DSTMethodCall, context: U): T
+    abstract fun evaluateDSTSuperMethodCall(node: DSTSuperMethodCall, context: U): T
     abstract fun evaluateDSTConstructorCall(node: DSTConstructorCall, context: U): T
     abstract fun evaluateDSTAssignment(node: DSTAssignment, context: U): T
     abstract fun evaluateDSTPrefixExpression(node: DSTPrefixExpression, context: U): T
@@ -50,6 +51,7 @@ fun <T, U> DSTExpressionOrName.evaluate(evaluator: DSTExpressionOrNameEvaluator<
         is DSTTypeLiteral -> evaluator.evaluateDSTTypeLiteral(this, context)
         is DSTNullLiteral -> evaluator.evaluateDSTNullLiteral(this, context)
         is DSTMethodCall -> evaluator.evaluateDSTMethodCall(this, context)
+        is DSTSuperMethodCall -> evaluator.evaluateDSTSuperMethodCall(this, context)
         is DSTConstructorCall -> evaluator.evaluateDSTConstructorCall(this, context)
         is DSTAssignment -> evaluator.evaluateDSTAssignment(this, context)
         is DSTPrefixExpression -> evaluator.evaluateDSTPrefixExpression(this, context)

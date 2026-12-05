@@ -17,8 +17,11 @@ object Parser {
 
     fun parse(sources: List<Path>, libraries: List<Path>, sourceDirectories: List<Path>): List<CompilationUnitDescriptor> {
 
-        val parser = ASTParser.newParser(AST.JLS10)
-        parser.setCompilerOptions(mutableMapOf(JavaCore.COMPILER_SOURCE to "1.8"))
+        val parser = ASTParser.newParser(AST.getJLSLatest())
+        // Compliance and source both, as either alone leaves the other at an old default
+        val options = JavaCore.getOptions()
+        JavaCore.setComplianceOptions(JavaCore.latestSupportedJavaVersion(), options)
+        parser.setCompilerOptions(options)
         parser.setKind(ASTParser.K_COMPILATION_UNIT)
         parser.setResolveBindings(true)
         parser.setBindingsRecovery(true)

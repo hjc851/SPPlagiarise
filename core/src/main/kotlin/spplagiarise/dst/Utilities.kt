@@ -90,10 +90,14 @@ class MethodModifier(
         var isSynchronised: Boolean,
         val isFinal: Boolean,
         val isStrict: Boolean,
-        val isStatic: Boolean
+        val isStatic: Boolean,
+        val isDefault: Boolean
 ) {
     fun text(): String {
         val builder = StringBuilder()
+
+        if (isDefault)
+            builder.append("default ")
 
         if (isAbstract)
             builder.append("abstract ")
@@ -121,7 +125,8 @@ object MethodModifierFactory {
                 Modifier.isSynchronized(modifier),
                 Modifier.isFinal(modifier),
                 Modifier.isStrictfp(modifier),
-                Modifier.isStatic(modifier)
+                Modifier.isStatic(modifier),
+                Modifier.isDefault(modifier)
         )
     }
 }
