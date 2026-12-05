@@ -143,27 +143,51 @@ class BlockExtractor : DSTObfuscatorFilter {
         }
     }
 
+    /** The method that a block is directly in, and the type that declares it, if it is one that a method can be added to. */
+    private class Enclosing(val modifiers: MethodModifier, val throws: List<DSTType>, val type: DSTTypeDeclaration)
+
+    private fun enclosing(block: DSTBlockStatement): Enclosing? {
+        var node: DSTNode? = block.parent
+        while (node != null && node !is DSTMethodDeclaration && node !is DSTSyntheticMethodDeclaration) {
+            // Within these, the block is not of the method, or what it refers to is not followed
+            if (node is DSTLambdaExpression || node is DSTAnonymousClassBody || node is DSTTypeDeclarationStatement || node is DSTTypeDeclaration ||
+                node is DSTConstructorDeclaration || node is DSTInitialiser || node is DSTSwitchExpression) return null
+            node = node.parent
+        }
+        val type = node?.parent as? DSTTypeDeclaration ?: return null
+        // The methods of an interface cannot be synchronised, and those that are not private are default
+        if (type is DSTClassOrInterfaceTypeDeclaration && type.declarationType != TypeDeclarationType.CLASS) return null
+        if (type !is DSTClassOrInterfaceTypeDeclaration && type !is DSTEnumTypeDeclaration && type !is DSTRecordTypeDeclaration) return null
+        return when (node) {
+            is DSTMethodDeclaration -> Enclosing(node.modifiers, node.throws, type)
+            is DSTSyntheticMethodDeclaration -> Enclosing(node.modifiers, node.throws, type)
+            else -> null
+        }
+    }
+
     private fun extractBlock (
             block: DSTBlockStatement,
             parameters: List<DSTParameter>,
             blockReplacement: (DSTSyntheticMethodCall) -> Unit
     ) {
+        val method = enclosing(block) ?: return
+        val type = method.type
         val methodDeclaration = DSTSyntheticMethodDeclaration(
                 AccessModifier.PRIVATE,
-                currentMethod.modifiers,
+                method.modifiers,
                 "void",
                 emptyList(),
                 "synx${nameIdCounter.getAndIncrement()}",
                 parameters,
-                currentMethod.throws.map { it.clone() },
+                method.throws.map { it.clone() },
                 block
         )
 
         val methodCall = DSTSyntheticMethodCall(methodDeclaration.name, parameters.map { it.name })
 
         blockReplacement(methodCall)
-        (currentMethod.parent as DSTTypeDeclaration).bodyDeclarations += methodDeclaration
+        type.bodyDeclarations += methodDeclaration
+        methodDeclaration.parent = type
         analyticContext.makeModification(this::class)
     }
 }
-

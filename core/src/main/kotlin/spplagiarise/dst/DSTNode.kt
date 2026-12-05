@@ -140,14 +140,25 @@ class DSTAnnotationTypeDeclaration(
         override var name: DSTDeferredSimpleName,
         override var bodyDeclarations: List<DSTBodyDeclaration>,
         override var binding: ITypeBinding
-) : DSTTypeDeclaration()
+) : DSTTypeDeclaration() {
+    init {
+        name.parent = this
+        bodyDeclarations.assignParent()
+    }
+}
 
 class DSTAnnotationMember(
         var accessModifier: AccessModifier,
         var name: DSTSimpleName,
         var type: DSTType,
         var defaultValue: DSTExpressionOrName?
-) : DSTBodyDeclaration()
+) : DSTBodyDeclaration() {
+    init {
+        name.parent = this
+        type.parent = this
+        defaultValue?.parent = this
+    }
+}
 
 class DSTFieldGroup(
         var accessModifier: AccessModifier,
@@ -167,6 +178,7 @@ class DSTFieldDeclaration(
         var initialiser: DSTExpressionOrName?
 ) : DSTNode() { init {
     name.parent = this
+    initialiser?.parent = this
 }
 }
 

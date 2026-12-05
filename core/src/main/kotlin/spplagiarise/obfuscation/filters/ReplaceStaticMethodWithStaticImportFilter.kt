@@ -64,7 +64,9 @@ class ReplaceStaticMethodWithStaticImportFilter: DSTObfuscatorFilter {
     }
 
     fun canImportStaticMethod(binding: IMethodBinding): Boolean {
-        return binding.declaringClass.`package` != null && binding.declaringClass.`package`.name != "" && !nameContext.containsBinding(binding) && binding.name != "toString"
+        // Not of a type of the program, such as `values()` of an enum, as the import would have to name its package
+        return binding.declaringClass.`package` != null && binding.declaringClass.`package`.name != "" && !nameContext.containsBinding(binding) && binding.name != "toString" &&
+            !binding.declaringClass.erasure.isFromSource
     }
 
     private fun validateUseOfName(binding: IMethodBinding, node: DSTNode): Boolean {

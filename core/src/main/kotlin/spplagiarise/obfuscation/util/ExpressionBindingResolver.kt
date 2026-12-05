@@ -208,8 +208,8 @@ object ExpressionBindingResolver : DSTExpressionOrNameEvaluator<List<DSTSimpleNa
         }
     }
 
-    override fun evaluateDSTArrayCreation(node: DSTArrayCreation, context: Unit): List<DSTSimpleName> = node.initialiser?.evaluate(this)
-            ?: emptyList()
+    override fun evaluateDSTArrayCreation(node: DSTArrayCreation, context: Unit): List<DSTSimpleName> =
+        node.dimensions.flatMap { it.evaluate(this) } + (node.initialiser?.evaluate(this) ?: emptyList())
 
     override fun evaluateDSTArrayInitialiser(node: DSTArrayInitialiser, context: Unit): List<DSTSimpleName> = node.expressions.flatMap { it.evaluate(this) }
 

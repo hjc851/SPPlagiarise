@@ -85,6 +85,11 @@ class BlockExtractorValidator : DSTNodeVisitor {
         hasUnsupported = true
     }
 
+    // What a local class refers to is not followed either
+    override fun visitDSTTypeDeclarationStatement(node: DSTTypeDeclarationStatement) {
+        hasUnsupported = true
+    }
+
     override fun visitDSTMethodCall(node: DSTMethodCall) {
         if (node.binding.exceptionTypes.isNotEmpty())
             methodsThrowExceptions = true

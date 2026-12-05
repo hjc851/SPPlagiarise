@@ -31,6 +31,10 @@ class DSTNumberLiteral(
 class DSTTypeLiteral(
         override var typeBinding: ITypeBinding,
         var type: DSTType
-) : DSTLiteral()
+) : DSTLiteral() {
+    init {
+        type.parent = this
+    }
+}
 
 class DSTNullLiteral(override var typeBinding: ITypeBinding) : DSTLiteral()

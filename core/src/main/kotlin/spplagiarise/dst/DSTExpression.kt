@@ -275,6 +275,7 @@ class DSTTypeMethodRefExpression(
 ) : DSTExpression() {
     init {
         type.parent = this
+        typeParameters.assignParent()
         name.parent = this
     }
 }
@@ -287,6 +288,7 @@ class DSTSuperMethodRefExpression(
 ) : DSTExpression() {
     init {
         qualifier?.parent = this
+        typeParameters.assignParent()
         name.parent = this
     }
 }
@@ -299,6 +301,7 @@ class DSTExpressionMethodRefExpression(
 ) : DSTExpression() {
     init {
         expression.parent = this
+        typeParameters.assignParent()
         name.parent = this
     }
 }

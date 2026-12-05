@@ -15,7 +15,7 @@ class FilterTest {
         "static import expr side effect", "access: overload private", "access: weaker override", "access: enum ctor",
         "default: field set in init block", "default: field set by super ctor", "default: capture", "move: before init block", "move: interface constant",
         "sync: deadlock", "extract: generic", "move: array extra dims", "default: extra dims", "sync: interface default", "start: constant switch", "start: scopes shadow", "constant: interface default", "constant: class literal",
-        "static field ambiguous", "static import method", "static import inherited", "qualify ambiguous", "shuffle: side effects", "shuffle: forward reference"
+        "static field ambiguous", "extract: in constructor", "static import method", "static import inherited", "qualify ambiguous", "shuffle: side effects", "shuffle: forward reference"
     )
 
     private fun check(case: Case) {

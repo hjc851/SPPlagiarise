@@ -164,6 +164,7 @@ class DSTSynchronisedStatement(
         var body: DSTStatement
 ) : DSTStatement() {
     init {
+        monitor.parent = this
         body.parent = this
     }
 }
@@ -207,6 +208,7 @@ class DSTIfStatement(
         var elseStatement: DSTStatement?
 ) : DSTStatement() {
     init {
+        condition.parent = this
         thenStatement.parent = this
         elseStatement?.parent = this
     }

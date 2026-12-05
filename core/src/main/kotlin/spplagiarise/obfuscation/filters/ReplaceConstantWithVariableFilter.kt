@@ -27,35 +27,31 @@ class ReplaceConstantWithVariableFilter: DSTObfuscatorFilter {
     @Inject
     private lateinit var config: Configuration
 
-    private lateinit var currentType: DSTTypeDeclaration
-    private var isMethod: Boolean = false
-    private var isInnerClass: Boolean = false
-
-    override fun visitDSTClassOrInterfaceTypeDeclaration(node: DSTClassOrInterfaceTypeDeclaration) {
-        currentType = node
-        // The fields of an interface cannot be private
-        isInnerClass = node.binding.declaringClass != null || node.declarationType == TypeDeclarationType.INTERFACE
-    }
-
-    override fun visitDSTEnumTypeDeclaration(node: DSTEnumTypeDeclaration) {
-        currentType = node
-        isInnerClass = node.binding.declaringClass != null
-    }
-
-    override fun visitDSTFieldGroup(node: DSTFieldGroup) {
-        isMethod = false
-    }
-
-    override fun visitDSTMethodDeclaration(node: DSTMethodDeclaration) {
-        isMethod = true
+    /**
+     * The type to declare a constant in for a literal in a method, from where it is. Not for one in an inner class,
+     * whose fields could not be static, an interface, whose fields cannot be private, or in what initialises an
+     * enum constant, which cannot refer to a static field.
+     */
+    private fun target(literal: DSTNode): DSTTypeDeclaration? {
+        var inMethod = false
+        var node = literal.parent ?: return null
+        while (node !is DSTTypeDeclaration) {
+            if (node is DSTEnumConstant) return null
+            if (node is DSTMethodDeclaration) inMethod = true
+            node = node.parent ?: return null
+        }
+        if (!inMethod || node.binding.declaringClass != null) return null
+        return when (node) {
+            is DSTClassOrInterfaceTypeDeclaration -> node.takeIf { it.declarationType == TypeDeclarationType.CLASS }
+            is DSTEnumTypeDeclaration -> node
+            else -> null
+        }
     }
 
     //  Literals
 
     override fun visitDSTBooleanLiteral(node: DSTBooleanLiteral) {
-        if (!isMethod) return
-        if (isInnerClass) return
-        if (node.parent == null) return
+        val currentType = target(node) ?: return
         if (node.parent is DSTSyntheticField) return
         if (!config.extreme && !random.randomBoolean()) return
 
@@ -70,9 +66,7 @@ class ReplaceConstantWithVariableFilter: DSTObfuscatorFilter {
     }
 
     override fun visitDSTCharLiteral(node: DSTCharLiteral) {
-        if (!isMethod) return
-        if (isInnerClass) return
-        if (node.parent == null) return
+        val currentType = target(node) ?: return
         if (node.parent is DSTSyntheticField) return
         if (!config.extreme && !random.randomBoolean()) return
 //        if (node.parent is SwitchCase) return
@@ -88,9 +82,7 @@ class ReplaceConstantWithVariableFilter: DSTObfuscatorFilter {
     }
 
     override fun visitDSTNumberLiteral(node: DSTNumberLiteral) {
-        if (!isMethod) return
-        if (isInnerClass) return
-        if (node.parent == null) return
+        val currentType = target(node) ?: return
         if (node.parent is DSTSyntheticField) return
         if (!config.extreme && !random.randomBoolean()) return
 //        if (node.parent is SwitchCase) return
@@ -106,9 +98,7 @@ class ReplaceConstantWithVariableFilter: DSTObfuscatorFilter {
     }
 
     override fun visitDSTStringLiteral(node: DSTStringLiteral) {
-        if (!isMethod) return
-        if (isInnerClass) return
-        if (node.parent == null) return
+        val currentType = target(node) ?: return
         if (node.parent is DSTSyntheticField) return
         if (!config.extreme && !random.randomBoolean()) return
 //        if (node.parent is SwitchCase) return

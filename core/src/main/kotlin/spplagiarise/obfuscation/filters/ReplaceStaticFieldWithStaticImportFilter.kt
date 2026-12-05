@@ -68,6 +68,8 @@ class ReplaceStaticFieldWithStaticImportFilter: DSTObfuscatorFilter {
     }
 
     override fun visitDSTQualifiedName(node: DSTQualifiedName) {
+        // That of an import is what it imports
+        if (node.parent is DSTImportDeclaration) return
         val binding = node.name.binding
         if (binding is IVariableBinding) {
             if (binding.declaringClass == null) return
@@ -95,7 +97,8 @@ class ReplaceStaticFieldWithStaticImportFilter: DSTObfuscatorFilter {
     }
 
     private fun canImportStaticField(binding: IVariableBinding): Boolean {
-        return binding.declaringClass.`package` != null && binding.declaringClass.`package`.name != "" && !nameContext.containsBinding(binding)&& !binding.isEnumConstant
+        return binding.declaringClass.`package` != null && binding.declaringClass.`package`.name != "" && !nameContext.containsBinding(binding)&& !binding.isEnumConstant &&
+            !binding.declaringClass.erasure.isFromSource
     }
 
     private fun validateUseOfName(binding: IVariableBinding, node: DSTNode): Boolean {

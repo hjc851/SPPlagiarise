@@ -20,4 +20,8 @@ class DSTSyntheticMethodDeclaration(
 class DSTSyntheticMethodCall(
         val name: String,
         val parameters: List<DSTSimpleName>
-) : DSTStatement()
+) : DSTStatement() {
+    init {
+        parameters.assignParent()
+    }
+}
